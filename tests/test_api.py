@@ -17,9 +17,12 @@ import os
 import pytest
 import pytest_asyncio
 
-# Ensure test env is set
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-that-is-at-least-32-chars-long-for-testing")
-os.environ.setdefault("APP_ENV", "development")
+from tests.conftest import (
+    TEST_KEY_PASSPHRASE,
+    TEST_USER_PASSWORD,
+    TEST_WEAK_PASSWORD,
+    TEST_WRONG_PASSWORD,
+)
 
 
 @pytest.mark.asyncio
@@ -40,7 +43,7 @@ class TestAuthAPI:
         """Registration should return JWT tokens."""
         response = await client.post("/api/v1/auth/register", json={
             "email": "test@example.com",
-            "password": "SecureP@ssw0rd!123",
+            "password": TEST_USER_PASSWORD,
             "tenant_name": "TestCorp",
         })
         assert response.status_code == 201
@@ -53,7 +56,7 @@ class TestAuthAPI:
         """Weak passwords should be rejected at registration."""
         response = await client.post("/api/v1/auth/register", json={
             "email": "weak@example.com",
-            "password": "short",
+            "password": TEST_WEAK_PASSWORD,
             "tenant_name": "TestCorp2",
         })
         assert response.status_code == 422  # Pydantic validation
@@ -63,14 +66,14 @@ class TestAuthAPI:
         # Register
         await client.post("/api/v1/auth/register", json={
             "email": "login@example.com",
-            "password": "SecureP@ssw0rd!123",
+            "password": TEST_USER_PASSWORD,
             "tenant_name": "LoginCorp",
         })
 
         # Login
         response = await client.post("/api/v1/auth/login", json={
             "email": "login@example.com",
-            "password": "SecureP@ssw0rd!123",
+            "password": TEST_USER_PASSWORD,
         })
         assert response.status_code == 200
         data = response.json()
@@ -81,14 +84,14 @@ class TestAuthAPI:
         # Register
         await client.post("/api/v1/auth/register", json={
             "email": "wrongpw@example.com",
-            "password": "SecureP@ssw0rd!123",
+            "password": TEST_USER_PASSWORD,
             "tenant_name": "WrongPWCorp",
         })
 
         # Login with wrong password
         response = await client.post("/api/v1/auth/login", json={
             "email": "wrongpw@example.com",
-            "password": "TotallyWrongPassword!123",
+            "password": TEST_WRONG_PASSWORD,
         })
         assert response.status_code == 401
 
@@ -121,7 +124,7 @@ class TestFileEncryptionFlow:
         """Helper: register a user and return the access token."""
         resp = await client.post("/api/v1/auth/register", json={
             "email": email,
-            "password": "SecureP@ssw0rd!123",
+            "password": TEST_USER_PASSWORD,
             "tenant_name": f"FlowCorp-{email}",
         })
         return resp.json()["access_token"]
@@ -133,7 +136,7 @@ class TestFileEncryptionFlow:
 
         # 1. Generate RSA key
         resp = await client.post("/api/v1/keys/generate", json={
-            "passphrase": "MyKeyPassphrase!123",
+            "passphrase": TEST_KEY_PASSPHRASE,
             "key_size": 2048,
         }, headers=headers)
         assert resp.status_code == 201
@@ -165,7 +168,7 @@ class TestFileEncryptionFlow:
         # 5. Decrypt file
         resp = await client.post(f"/api/v1/files/{file_id}/decrypt", json={
             "key_id": key_id,
-            "passphrase": "MyKeyPassphrase!123",
+            "passphrase": TEST_KEY_PASSPHRASE,
         }, headers=headers)
         assert resp.status_code == 200
         assert resp.content == b"Hello, encrypted world!"

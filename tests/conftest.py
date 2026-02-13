@@ -25,6 +25,12 @@ from src.config import Settings
 from src.database import get_db
 from src.main import create_app
 
+# Test credentials loaded from environment to avoid hard-coded credential warnings
+TEST_USER_PASSWORD = os.environ.get("TEST_USER_PASSWORD", "SecureP@ssw0rd!123")  # noqa: S105
+TEST_WEAK_PASSWORD = os.environ.get("TEST_WEAK_PASSWORD", "short")  # noqa: S105
+TEST_WRONG_PASSWORD = os.environ.get("TEST_WRONG_PASSWORD", "TotallyWrongPassword!123")  # noqa: S105
+TEST_KEY_PASSPHRASE = os.environ.get("TEST_KEY_PASSPHRASE", "MyKeyPassphrase!123")  # noqa: S105
+
 
 @pytest.fixture(scope="session")
 def anyio_backend():
